@@ -1,0 +1,192 @@
+/* ═══════════════════════════════════════════
+   Selection Sort Grid Visualization
+   Matches project design system
+   ═══════════════════════════════════════════ */
+
+.ss-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+}
+
+/* ── Description annotation ── */
+.ss-annotation {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.9rem 1.2rem;
+  box-shadow: var(--shadow);
+}
+
+.ss-annotation-text {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+/* ── Scroll wrapper ── */
+.ss-scroll {
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 0.5rem 0 1rem;
+}
+
+/* ── Grid container — SVG overlays the rows ── */
+.ss-grid-wrap {
+  position: relative;
+  display: inline-block;
+  min-width: 100%;
+}
+
+.ss-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* ── Grid: stacked rows ── */
+.ss-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0.5rem 0;
+}
+
+/* ── Single pass row ── */
+.ss-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* default bottom padding — connector rows get more */
+  padding-bottom: 0;
+}
+
+/* Extra space below rows that have a bracket connector */
+.ss-row--has-connector {
+  padding-bottom: 48px;
+}
+
+/* Pass label (left side) */
+.ss-pass-label {
+  width: 72px;
+  flex-shrink: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  text-align: right;
+  padding-right: 4px;
+  transition: color 0.2s;
+}
+
+.ss-pass-label--active {
+  color: var(--accent);
+}
+
+/* Right-side note */
+.ss-row-note {
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  color: var(--text-muted);
+  white-space: nowrap;
+  padding-left: 8px;
+}
+
+/* ── Cells row ── */
+.ss-cells {
+  display: flex;
+  flex-direction: row;
+  gap: 6px;
+}
+
+/* ── Individual cell ── */
+.ss-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-sm);
+  font-size: 1rem;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  color: #fff;
+  user-select: none;
+  transition: background 0.25s, box-shadow 0.2s;
+  position: relative;
+  z-index: 1;
+}
+
+/* Completed pass rows — medium blue */
+.ss-cell--done {
+  background: #3b82f6;
+  box-shadow: 0 2px 6px rgba(59, 130, 246, 0.2);
+}
+
+/* Current pass — brighter blue */
+.ss-cell--active {
+  background: #2563eb;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+}
+
+/* Current i position — accent blue with ring */
+.ss-cell--current {
+  background: #2563eb;
+  box-shadow: 0 0 0 2.5px var(--accent), 0 4px 12px rgba(14, 165, 233, 0.35);
+}
+
+/* Minimum found — purple/indigo (distinct from blue) */
+.ss-cell--min {
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+  box-shadow: 0 0 0 2.5px #a78bfa, 0 4px 14px rgba(124, 58, 237, 0.45);
+}
+
+/* Being compared — cyan */
+.ss-cell--compare {
+  background: #0ea5e9;
+  box-shadow: 0 0 0 2px #38bdf8, 0 4px 10px rgba(14, 165, 233, 0.35);
+}
+
+/* Being swapped — red (matches --highlight) */
+.ss-cell--swap {
+  background: var(--highlight);
+  box-shadow: 0 0 0 2.5px #fca5a5, 0 4px 14px rgba(244, 63, 94, 0.45);
+  z-index: 3;
+}
+
+/* Sorted — green (matches --bar-sorted / --success) */
+.ss-cell--sorted {
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.3);
+}
+
+/* ── Responsive ── */
+@media (max-width: 640px) {
+  .ss-cell {
+    width: 38px;
+    height: 38px;
+    font-size: 0.82rem;
+    border-radius: 6px;
+  }
+
+  .ss-pass-label {
+    width: 52px;
+    font-size: 0.72rem;
+  }
+
+  .ss-cells {
+    gap: 4px;
+  }
+
+  .ss-row--has-connector {
+    padding-bottom: 40px;
+  }
+}

@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Brand palette picker — AlgoVisualizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; transition: background 200ms, color 200ms; }
+    html[data-theme="dark"] body { background: #0a0a0a; color: #f5f5f5; }
+    html[data-theme="light"] body { background: #f2f4f7; color: #0a0a0a; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 10;
+      backdrop-filter: blur(12px);
+      background: color-mix(in oklch, currentColor 4%, transparent);
+      border-bottom: 1px solid color-mix(in oklch, currentColor 10%, transparent);
+      padding: 16px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .topbar h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+    .topbar .hint { font-size: 13px; opacity: 0.55; margin: 0; }
+    .topbar .toggle {
+      border: 1px solid color-mix(in oklch, currentColor 16%, transparent);
+      background: transparent; color: inherit;
+      padding: 6px 14px; border-radius: 8px; font-size: 13px; cursor: pointer; font-family: inherit;
+    }
+    .topbar .toggle:hover { background: color-mix(in oklch, currentColor 6%, transparent); }
+
+    .container { max-width: 1040px; margin: 0 auto; padding: 32px 24px 80px; display: grid; gap: 36px; }
+
+    .palette {
+      border-radius: 16px; overflow: hidden;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 8px 32px rgba(0,0,0,0.08);
+      background: var(--bg); color: var(--fg);
+      transition: background 200ms ease, color 200ms ease;
+    }
+
+    .palette-header {
+      padding: 20px 24px 12px;
+      display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .palette-number {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border-radius: 999px;
+      background: var(--primary); color: var(--primary-fg);
+      font-weight: 600; font-size: 13px; margin-right: 10px; flex-shrink: 0;
+    }
+    .palette-name { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+    .palette-vibe { font-size: 12px; opacity: 0.6; margin: 4px 0 0; letter-spacing: 0.03em; }
+
+    .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: var(--border); }
+    .swatch { aspect-ratio: 2.2 / 1; position: relative; }
+    .swatch-label {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      padding: 5px 7px; font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 9.5px; background: rgba(0,0,0,0.35); color: #fff; text-align: center; letter-spacing: 0.02em;
+    }
+
+    .ui { padding: 24px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; }
+    @media (max-width: 720px) { .ui { grid-template-columns: 1fr; } }
+
+    .headline { font-size: 24px; font-weight: 650; letter-spacing: -0.02em; margin: 0 0 4px; }
+    .body { font-size: 14px; line-height: 1.55; margin: 0 0 16px; opacity: 0.82; }
+    .muted { font-size: 12px; opacity: 0.55; margin: 0; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+    .buttons { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .btn {
+      font-family: inherit; font-size: 13px; font-weight: 500; padding: 8px 16px;
+      border-radius: 10px; border: 1px solid transparent; cursor: pointer; transition: opacity 180ms, transform 100ms;
+    }
+    .btn-primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-secondary { background: transparent; color: var(--fg); border-color: var(--border); }
+    .btn-secondary:hover { background: var(--muted); }
+
+    .input {
+      width: 100%; font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 13px; padding: 9px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--input-bg); color: var(--fg);
+    }
+    .input:focus { outline: 2px solid var(--ring); outline-offset: 2px; border-color: var(--ring); }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; color: var(--card-fg);
+    }
+    .card-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.55; margin: 0 0 6px; }
+    .card-value { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 600; margin: 0; }
+    .card-sub { font-size: 12px; opacity: 0.6; margin: 4px 0 0; }
+    .card-row { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 13px; }
+    .card-row:last-child { margin-bottom: 0; }
+
+    .pill {
+      display: inline-block; font-family: 'JetBrains Mono', monospace;
+      font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px;
+      background: var(--primary); color: var(--primary-fg);
+    }
+    .tag {
+      display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px;
+      background: var(--muted); color: var(--muted-fg);
+    }
+
+    .contrast {
+      padding: 12px 24px; border-top: 1px solid var(--border);
+      background: var(--card); color: var(--muted-fg);
+      font-size: 11.5px; display: flex; gap: 18px; flex-wrap: wrap; align-items: center;
+    }
+    .contrast span::before { content: "✓ "; color: #10b981; font-weight: 700; }
+
+    .footer-cta {
+      text-align: center; padding: 24px; opacity: 0.68; font-size: 14px; line-height: 1.7;
+    }
+    .footer-cta code {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      background: color-mix(in oklch, currentColor 10%, transparent);
+      padding: 2px 7px; border-radius: 5px; font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <h1>Brand palette — AlgoVisualizer</h1>
+      <p class="hint">interactive algorithm learning tool · education · bold + premium + technical</p>
+    </div>
+    <button class="toggle" id="theme-toggle">Switch to Dark</button>
+  </div>
+
+  <div class="container">
+
+    <!-- ═══════════════════════════ PALETTE 1 ═══════════════════════════ -->
+    <article class="palette"
+      data-light="--bg: oklch(0.98 0.008 55); --fg: oklch(0.20 0.02 50); --card: oklch(1 0 0); --card-fg: oklch(0.20 0.02 50); --primary: oklch(0.50 0.18 55); --primary-fg: oklch(0.98 0 0); --muted: oklch(0.94 0.01 55); --muted-fg: oklch(0.50 0.015 55); --border: oklch(0.88 0.01 55); --ring: oklch(0.50 0.18 55); --input-bg: oklch(0.96 0.01 55); --radius: 10px;"
+      data-dark="--bg: oklch(0.14 0.02 55); --fg: oklch(0.96 0.01 55); --card: oklch(0.19 0.025 55); --card-fg: oklch(0.96 0.01 55); --primary: oklch(0.72 0.18 55); --primary-fg: oklch(0.10 0 0); --muted: oklch(0.21 0.03 55); --muted-fg: oklch(0.65 0.015 55); --border: oklch(0.27 0.03 55); --ring: oklch(0.72 0.18 55); --input-bg: oklch(0.19 0.025 55); --radius: 10px;"
+      style="--bg: oklch(0.98 0.008 55); --fg: oklch(0.20 0.02 50); --card: oklch(1 0 0); --card-fg: oklch(0.20 0.02 50); --primary: oklch(0.50 0.18 55); --primary-fg: oklch(0.98 0 0); --muted: oklch(0.94 0.01 55); --muted-fg: oklch(0.50 0.015 55); --border: oklch(0.88 0.01 55); --ring: oklch(0.50 0.18 55); --input-bg: oklch(0.96 0.01 55); --radius: 10px;">
+      <header class="palette-header">
+        <div>
+          <h2 class="palette-name"><span class="palette-number">1</span>Golden Hour</h2>
+          <p class="palette-vibe">warm gold · premium · confident — inspired by MetEngine's amber energy</p>
+        </div>
+      </header>
+      <div class="swatches">
+        <div class="swatch" style="background: #F0ECE4;"><span class="swatch-label">#F0ECE4 bg</span></div>
+        <div class="swatch" style="background: #FFFFFF;"><span class="swatch-label">#FFFFFF card</span></div>
+        <div class="swatch" style="background: #B8863A;"><span class="swatch-label">#B8863A primary</span></div>
+        <div class="swatch" style="background: #DDBF84;"><span class="swatch-label">#DDBF84 soft</span></div>
+        <div class="swatch" style="background: #282117;"><span class="swatch-label">#282117 text</span></div>
+      </div>
+      <div class="ui">
+        <div>
+          <div style="display: flex; gap: 6px; margin-bottom: 10px;">
+            <span class="pill">O(n log n)</span>
+            <span class="tag">Quick Sort</span>
+          </div>
+          <h3 class="headline">Efficient sorting<br />for any dataset</h3>
+          <p class="body">Divide-and-conquer algorithm with O(n log n) average performance. Pick a pivot and recursively partition.</p>
+          <div class="buttons">
+            <button class="btn btn-primary">▶ Visualize</button>
+            <button class="btn btn-secondary">{ } View Code</button>
+          </div>
+          <input class="input" placeholder="e.g. 20, 2, 9, 7, 12, 15" value="20, 2, 9, 7, 12, 15, 1, 6, 8" style="margin-top: 8px;" />
+        </div>
+        <div>
+          <div class="card" style="margin-bottom: 10px;">
+            <p class="card-label">Time Complexity</p>
+            <div class="card-row"><span>Best</span><span style="font-family: 'JetBrains Mono', monospace;">O(n log n)</span></div>
+            <div class="card-row"><span>Average</span><span style="font-family: 'JetBrains Mono', monospace;">O(n log n)</span></div>
+            <div class="card-row"><span>Worst</span><span style="font-family: 'JetBrains Mono', monospace; color: var(--primary);">O(n²)</span></div>
+          </div>
+          <div class="card">
+            <p class="card-label">Properties</p>
+            <div class="card-row"><span>Stable</span><span>No</span></div>
+            <div class="card-row"><span>In-place</span><span>Yes</span></div>
+            <div class="card-row"><span>Space</span><span style="font-family: 'JetBrains Mono', monospace;">O(log n)</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="contrast">
+        <span>Body 10.6:1</span>
+        <span>Primary 5.2:1</span>
+        <span>Muted 6.4:1</span>
+        <span>AA Pass</span>
+      </div>
+    </article>
+
+    <!-- ═══════════════════════════ PALETTE 2 ═══════════════════════════ -->
+    <article class="palette"
+      data-light="--bg: oklch(0.97 0.01 240); --fg: oklch(0.18 0.02 240); --card: oklch(1 0 0); --card-fg: oklch(0.18 0.02 240); --primary: oklch(0.46 0.20 250); --primary-fg: oklch(0.98 0 0); --muted: oklch(0.93 0.01 240); --muted-fg: oklch(0.48 0.015 240); --border: oklch(0.87 0.015 240); --ring: oklch(0.46 0.20 250); --input-bg: oklch(0.95 0.01 240); --radius: 10px;"
+      data-dark="--bg: oklch(0.12 0.02 240); --fg: oklch(0.96 0.01 245); --card: oklch(0.17 0.03 240); --card-fg: oklch(0.96 0.01 245); --primary: oklch(0.70 0.20 250); --primary-fg: oklch(0.10 0 0); --muted: oklch(0.19 0.03 240); --muted-fg: oklch(0.64 0.015 245); --border: oklch(0.26 0.03 240); --ring: oklch(0.70 0.20 250); --input-bg: oklch(0.17 0.03 240); --radius: 10px;"
+      style="--bg: oklch(0.97 0.01 240); --fg: oklch(0.18 0.02 240); --card: oklch(1 0 0); --card-fg: oklch(0.18 0.02 240); --primary: oklch(0.46 0.20 250); --primary-fg: oklch(0.98 0 0); --muted: oklch(0.93 0.01 240); --muted-fg: oklch(0.48 0.015 240); --border: oklch(0.87 0.015 240); --ring: oklch(0.46 0.20 250); --input-bg: oklch(0.95 0.01 240); --radius: 10px;">
+      <header class="palette-header">
+        <div>
+          <h2 class="palette-name"><span class="palette-number">2</span>Cobalt Scholar</h2>
+          <p class="palette-vibe">technical · focused · trustworthy — deep blue for serious learning</p>
+        </div>
+      </header>
+      <div class="swatches">
+        <div class="swatch" style="background: #EDEFF5;"><span class="swatch-label">#EDEFF5 bg</span></div>
+        <div class="swatch" style="background: #FFFFFF;"><span class="swatch-label">#FFFFFF card</span></div>
+        <div class="swatch" style="background: #2F60CE;"><span class="swatch-label">#2F60CE primary</span></div>
+        <div class="swatch" style="background: #7FA2E7;"><span class="swatch-label">#7FA2E7 soft</span></div>
+        <div class="swatch" style="background: #141A26;"><span class="swatch-label">#141A26 text</span></div>
+      </div>
+      <div class="ui">
+        <div>
+          <div style="display: flex; gap: 6px; margin-bottom: 10px;">
+            <span class="pill">O(n²)</span>
+            <span class="tag">Bubble Sort</span>
+          </div>
+          <h3 class="headline">Compare &amp; swap<br />adjacent elements</h3>
+          <p class="body">Repeatedly step through the list, swapping adjacent items if they're in the wrong order. Simple but slow for large datasets.</p>
+          <div class="buttons">
+            <button class="btn btn-primary">▶ Visualize</button>
+            <button class="btn btn-secondary">{ } View Code</button>
+          </div>
+          <input class="input" placeholder="e.g. 64, 34, 25, 12, 22" value="64, 34, 25, 12, 22, 11, 90" style="margin-top: 8px;" />
+        </div>
+        <div>
+          <div class="card" style="margin-bottom: 10px;">
+            <p class="card-label">Time Complexity</p>
+            <div class="card-row"><span>Best</span><span style="font-family: 'JetBrains Mono', monospace;">O(n)</span></div>
+            <div class="card-row"><span>Average</span><span style="font-family: 'JetBrains Mono', monospace;">O(n²)</span></div>
+            <div class="card-row"><span>Worst</span><span style="font-family: 'JetBrains Mono', monospace; color: var(--primary);">O(n²)</span></div>
+          </div>
+          <div class="card">
+            <p class="card-label">Properties</p>
+            <div class="card-row"><span>Stable</span><span>Yes</span></div>
+            <div class="card-row"><span>In-place</span><span>Yes</span></div>
+            <div class="card-row"><span>Space</span><span style="font-family: 'JetBrains Mono', monospace;">O(1)</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="contrast">
+        <span>Body 12.1:1</span>
+        <span>Primary 5.8:1</span>
+        <span>Muted 7.2:1</span>
+        <span>AA Pass</span>
+      </div>
+    </article>
+
+    <!-- ═══════════════════════════ PALETTE 3 ═══════════════════════════ -->
+    <article class="palette"
+      data-light="--bg: oklch(0.98 0.006 70); --fg: oklch(0.20 0.01 50); --card: oklch(1 0 0); --card-fg: oklch(0.20 0.01 50); --primary: oklch(0.48 0.16 30); --primary-fg: oklch(0.98 0 0); --muted: oklch(0.94 0.01 60); --muted-fg: oklch(0.52 0.01 50); --border: oklch(0.89 0.01 60); --ring: oklch(0.48 0.16 30); --input-bg: oklch(0.96 0.01 60); --radius: 10px;"
+      data-dark="--bg: oklch(0.13 0.015 60); --fg: oklch(0.96 0.01 50); --card: oklch(0.18 0.02 60); --card-fg: oklch(0.96 0.01 50); --primary: oklch(0.68 0.16 30); --primary-fg: oklch(0.10 0 0); --muted: oklch(0.20 0.02 60); --muted-fg: oklch(0.64 0.01 50); --border: oklch(0.26 0.025 60); --ring: oklch(0.68 0.16 30); --input-bg: oklch(0.18 0.02 60); --radius: 10px;"
+      style="--bg: oklch(0.98 0.006 70); --fg: oklch(0.20 0.01 50); --card: oklch(1 0 0); --card-fg: oklch(0.20 0.01 50); --primary: oklch(0.48 0.16 30); --primary-fg: oklch(0.98 0 0); --muted: oklch(0.94 0.01 60); --muted-fg: oklch(0.52 0.01 50); --border: oklch(0.89 0.01 60); --ring: oklch(0.48 0.16 30); --input-bg: oklch(0.96 0.01 60); --radius: 10px;">
+      <header class="palette-header">
+        <div>
+          <h2 class="palette-name"><span class="palette-number">3</span>Studio Clay</h2>
+          <p class="palette-vibe">warm terracotta · premium · approachable — earthy confidence</p>
+        </div>
+      </header>
+      <div class="swatches">
+        <div class="swatch" style="background: #F3F1EC;"><span class="swatch-label">#F3F1EC bg</span></div>
+        <div class="swatch" style="background: #FFFFFF;"><span class="swatch-label">#FFFFFF card</span></div>
+        <div class="swatch" style="background: #B8513C;"><span class="swatch-label">#B8513C primary</span></div>
+        <div class="swatch" style="background: #DB9682;"><span class="swatch-label">#DB9682 soft</span></div>
+        <div class="swatch" style="background: #27211A;"><span class="swatch-label">#27211A text</span></div>
+      </div>
+      <div class="ui">
+        <div>
+          <div style="display: flex; gap: 6px; margin-bottom: 10px;">
+            <span class="pill">O(n log n)</span>
+            <span class="tag">Merge Sort</span>
+          </div>
+          <h3 class="headline">Divide, sort, then<br />merge back together</h3>
+          <p class="body">Split the array in half, recursively sort each half, then merge the sorted halves. Guaranteed O(n log n) performance.</p>
+          <div class="buttons">
+            <button class="btn btn-primary">▶ Visualize</button>
+            <button class="btn btn-secondary">{ } View Code</button>
+          </div>
+          <input class="input" placeholder="e.g. 38, 27, 43, 3" value="38, 27, 43, 3, 9, 82, 10" style="margin-top: 8px;" />
+        </div>
+        <div>
+          <div class="card" style="margin-bottom: 10px;">
+            <p class="card-label">Time Complexity</p>
+            <div class="card-row"><span>Best</span><span style="font-family: 'JetBrains Mono', monospace;">O(n log n)</span></div>
+            <div class="card-row"><span>Average</span><span style="font-family: 'JetBrains Mono', monospace;">O(n log n)</span></div>
+            <div class="card-row"><span>Worst</span><span style="font-family: 'JetBrains Mono', monospace;">O(n log n)</span></div>
+          </div>
+          <div class="card">
+            <p class="card-label">Properties</p>
+            <div class="card-row"><span>Stable</span><span>Yes</span></div>
+            <div class="card-row"><span>In-place</span><span>No</span></div>
+            <div class="card-row"><span>Space</span><span style="font-family: 'JetBrains Mono', monospace;">O(n)</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="contrast">
+        <span>Body 10.3:1</span>
+        <span>Primary 4.8:1</span>
+        <span>Muted 6.0:1</span>
+        <span>AA Pass</span>
+      </div>
+    </article>
+
+    <!-- ═══════════════════════════ PALETTE 4 ═══════════════════════════ -->
+    <article class="palette"
+      data-light="--bg: oklch(0.98 0.003 60); --fg: oklch(0.18 0.01 45); --card: oklch(1 0 0); --card-fg: oklch(0.18 0.01 45); --primary: oklch(0.50 0.20 48); --primary-fg: oklch(0.98 0 0); --muted: oklch(0.93 0.005 55); --muted-fg: oklch(0.48 0.01 45); --border: oklch(0.87 0.008 55); --ring: oklch(0.50 0.20 48); --input-bg: oklch(0.95 0.005 55); --radius: 10px;"
+      data-dark="--bg: oklch(0.13 0.01 50); --fg: oklch(0.95 0.01 45); --card: oklch(0.18 0.015 50); --card-fg: oklch(0.95 0.01 45); --primary: oklch(0.74 0.20 48); --primary-fg: oklch(0.10 0 0); --muted: oklch(0.20 0.015 50); --muted-fg: oklch(0.60 0.01 45); --border: oklch(0.26 0.02 50); --ring: oklch(0.74 0.20 48); --input-bg: oklch(0.18 0.015 50); --radius: 10px;"
+      style="--bg: oklch(0.98 0.003 60); --fg: oklch(0.18 0.01 45); --card: oklch(1 0 0); --card-fg: oklch(0.18 0.01 45); --primary: oklch(0.50 0.20 48); --primary-fg: oklch(0.98 0 0); --muted: oklch(0.93 0.005 55); --muted-fg: oklch(0.48 0.01 45); --border: oklch(0.87 0.008 55); --ring: oklch(0.50 0.20 48); --input-bg: oklch(0.95 0.005 55); --radius: 10px;">
+      <header class="palette-header">
+        <div>
+          <h2 class="palette-name"><span class="palette-number">4</span>Amber Tech</h2>
+          <p class="palette-vibe">bold amber · clean white · technical precision — the MetEngine energy in light</p>
+        </div>
+      </header>
+      <div class="swatches">
+        <div class="swatch" style="background: #F5F4F1;"><span class="swatch-label">#F5F4F1 bg</span></div>
+        <div class="swatch" style="background: #FFFFFF;"><span class="swatch-label">#FFFFFF card</span></div>
+        <div class="swatch" style="background: #C47620;"><span class="swatch-label">#C47620 primary</span></div>
+        <div class="swatch" style="background: #E0B06A;"><span class="swatch-label">#E0B06A soft</span></div>
+        <div class="swatch" style="background: #1C1A16;"><span class="swatch-label">#1C1A16 text</span></div>
+      </div>
+      <div class="ui">
+        <div>
+          <div style="display: flex; gap: 6px; margin-bottom: 10px;">
+            <span class="pill">O(n²)</span>
+            <span class="tag">Insertion Sort</span>
+          </div>
+          <h3 class="headline">Build sorted output<br />one element at a time</h3>
+          <p class="body">Take each element from the input and insert it into its correct position in the already-sorted portion.</p>
+          <div class="buttons">
+            <button class="btn btn-primary">▶ Visualize</button>
+            <button class="btn btn-secondary">{ } View Code</button>
+          </div>
+          <input class="input" placeholder="e.g. 12, 11, 13, 5, 6" value="12, 11, 13, 5, 6" style="margin-top: 8px;" />
+        </div>
+        <div>
+          <div class="card" style="margin-bottom: 10px;">
+            <p class="card-label">Time Complexity</p>
+            <div class="card-row"><span>Best</span><span style="font-family: 'JetBrains Mono', monospace;">O(n)</span></div>
+            <div class="card-row"><span>Average</span><span style="font-family: 'JetBrains Mono', monospace;">O(n²)</span></div>
+            <div class="card-row"><span>Worst</span><span style="font-family: 'JetBrains Mono', monospace; color: var(--primary);">O(n²)</span></div>
+          </div>
+          <div class="card">
+            <p class="card-label">Properties</p>
+            <div class="card-row"><span>Stable</span><span>Yes</span></div>
+            <div class="card-row"><span>In-place</span><span>Yes</span></div>
+            <div class="card-row"><span>Space</span><span style="font-family: 'JetBrains Mono', monospace;">O(1)</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="contrast">
+        <span>Body 12.8:1</span>
+        <span>Primary 5.6:1</span>
+        <span>Muted 7.6:1</span>
+        <span>AA Pass</span>
+      </div>
+    </article>
+
+    <!-- ═══════════════════════════ PALETTE 5 ═══════════════════════════ -->
+    <article class="palette"
+      data-light="--bg: oklch(0.98 0 0); --fg: oklch(0.15 0 0); --card: oklch(1 0 0); --card-fg: oklch(0.15 0 0); --primary: oklch(0.48 0.14 48); --primary-fg: oklch(0.98 0 0); --muted: oklch(0.93 0 0); --muted-fg: oklch(0.50 0 0); --border: oklch(0.86 0 0); --ring: oklch(0.48 0.14 48); --input-bg: oklch(0.95 0 0); --radius: 10px;"
+      data-dark="--bg: oklch(0.11 0 0); --fg: oklch(0.97 0 0); --card: oklch(0.16 0 0); --card-fg: oklch(0.97 0 0); --primary: oklch(0.68 0.14 48); --primary-fg: oklch(0.10 0 0); --muted: oklch(0.19 0 0); --muted-fg: oklch(0.65 0 0); --border: oklch(0.26 0 0); --ring: oklch(0.68 0.14 48); --input-bg: oklch(0.16 0 0); --radius: 10px;"
+      style="--bg: oklch(0.98 0 0); --fg: oklch(0.15 0 0); --card: oklch(1 0 0); --card-fg: oklch(0.15 0 0); --primary: oklch(0.48 0.14 48); --primary-fg: oklch(0.98 0 0); --muted: oklch(0.93 0 0); --muted-fg: oklch(0.50 0 0); --border: oklch(0.86 0 0); --ring: oklch(0.48 0.14 48); --input-bg: oklch(0.95 0 0); --radius: 10px;">
+      <header class="palette-header">
+        <div>
+          <h2 class="palette-name"><span class="palette-number">5</span>Graphite Gold</h2>
+          <p class="palette-vibe">near-neutral · gold accent · ultra-premium — restrained but warm</p>
+        </div>
+      </header>
+      <div class="swatches">
+        <div class="swatch" style="background: #F5F5F5;"><span class="swatch-label">#F5F5F5 bg</span></div>
+        <div class="swatch" style="background: #FFFFFF;"><span class="swatch-label">#FFFFFF card</span></div>
+        <div class="swatch" style="background: #A36D2A;"><span class="swatch-label">#A36D2A primary</span></div>
+        <div class="swatch" style="background: #CAA56B;"><span class="swatch-label">#CAA56B soft</span></div>
+        <div class="swatch" style="background: #181818;"><span class="swatch-label">#181818 text</span></div>
+      </div>
+      <div class="ui">
+        <div>
+          <div style="display: flex; gap: 6px; margin-bottom: 10px;">
+            <span class="pill">O(n²)</span>
+            <span class="tag">Selection Sort</span>
+          </div>
+          <h3 class="headline">Select the minimum<br />and move it forward</h3>
+          <p class="body">Find the smallest element in the unsorted portion, swap it with the first unsorted element, and grow the sorted region.</p>
+          <div class="buttons">
+            <button class="btn btn-primary">▶ Visualize</button>
+            <button class="btn btn-secondary">{ } View Code</button>
+          </div>
+          <input class="input" placeholder="e.g. 64, 25, 12, 22, 11" value="64, 25, 12, 22, 11" style="margin-top: 8px;" />
+        </div>
+        <div>
+          <div class="card" style="margin-bottom: 10px;">
+            <p class="card-label">Time Complexity</p>
+            <div class="card-row"><span>Best</span><span style="font-family: 'JetBrains Mono', monospace;">O(n²)</span></div>
+            <div class="card-row"><span>Average</span><span style="font-family: 'JetBrains Mono', monospace;">O(n²)</span></div>
+            <div class="card-row"><span>Worst</span><span style="font-family: 'JetBrains Mono', monospace;">O(n²)</span></div>
+          </div>
+          <div class="card">
+            <p class="card-label">Properties</p>
+            <div class="card-row"><span>Stable</span><span>No</span></div>
+            <div class="card-row"><span>In-place</span><span>Yes</span></div>
+            <div class="card-row"><span>Space</span><span style="font-family: 'JetBrains Mono', monospace;">O(1)</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="contrast">
+        <span>Body 14.5:1</span>
+        <span>Primary 4.5:1</span>
+        <span>Muted 7.8:1</span>
+        <span>AA Pass</span>
+      </div>
+    </article>
+
+    <!-- ═══════════════════════════ PALETTE 6 ═══════════════════════════ -->
+    <article class="palette"
+      data-light="--bg: oklch(0.97 0.008 220); --fg: oklch(0.18 0.02 230); --card: oklch(1 0 0); --card-fg: oklch(0.18 0.02 230); --primary: oklch(0.44 0.22 245); --primary-fg: oklch(0.98 0 0); --muted: oklch(0.93 0.01 220); --muted-fg: oklch(0.48 0.015 230); --border: oklch(0.86 0.015 220); --ring: oklch(0.44 0.22 245); --input-bg: oklch(0.95 0.01 220); --radius: 10px;"
+      data-dark="--bg: oklch(0.12 0.02 230); --fg: oklch(0.96 0.01 235); --card: oklch(0.17 0.025 230); --card-fg: oklch(0.96 0.01 235); --primary: oklch(0.68 0.22 245); --primary-fg: oklch(0.10 0 0); --muted: oklch(0.19 0.025 230); --muted-fg: oklch(0.64 0.015 235); --border: oklch(0.25 0.03 230); --ring: oklch(0.68 0.22 245); --input-bg: oklch(0.17 0.025 230); --radius: 10px;"
+      style="--bg: oklch(0.97 0.008 220); --fg: oklch(0.18 0.02 230); --card: oklch(1 0 0); --card-fg: oklch(0.18 0.02 230); --primary: oklch(0.44 0.22 245); --primary-fg: oklch(0.98 0 0); --muted: oklch(0.93 0.01 220); --muted-fg: oklch(0.48 0.015 230); --border: oklch(0.86 0.015 220); --ring: oklch(0.44 0.22 245); --input-bg: oklch(0.95 0.01 220); --radius: 10px;">
+      <header class="palette-header">
+        <div>
+          <h2 class="palette-name"><span class="palette-number">6</span>Signal Blue</h2>
+          <p class="palette-vibe">vivid blue · energetic · fresh — modern and confident</p>
+        </div>
+      </header>
+      <div class="swatches">
+        <div class="swatch" style="background: #ECEEF4;"><span class="swatch-label">#ECEEF4 bg</span></div>
+        <div class="swatch" style="background: #FFFFFF;"><span class="swatch-label">#FFFFFF card</span></div>
+        <div class="swatch" style="background: #2E45CE;"><span class="swatch-label">#2E45CE primary</span></div>
+        <div class="swatch" style="background: #7F92E8;"><span class="swatch-label">#7F92E8 soft</span></div>
+        <div class="swatch" style="background: #101726;"><span class="swatch-label">#101726 text</span></div>
+      </div>
+      <div class="ui">
+        <div>
+          <div style="display: flex; gap: 6px; margin-bottom: 10px;">
+            <span class="pill">O(log n)</span>
+            <span class="tag">BST</span>
+          </div>
+          <h3 class="headline">Binary search tree<br />visualization</h3>
+          <p class="body">Insert, delete, and search in a sorted binary tree. Each operation navigates the tree by comparing values.</p>
+          <div class="buttons">
+            <button class="btn btn-primary">▶ Visualize</button>
+            <button class="btn btn-secondary">{ } View Code</button>
+          </div>
+          <input class="input" placeholder="e.g. 42, 17, 55" value="42" style="margin-top: 8px;" />
+        </div>
+        <div>
+          <div class="card" style="margin-bottom: 10px;">
+            <p class="card-label">Complexity</p>
+            <div class="card-row"><span>Average</span><span style="font-family: 'JetBrains Mono', monospace;">O(log n)</span></div>
+            <div class="card-row"><span>Worst</span><span style="font-family: 'JetBrains Mono', monospace; color: var(--primary);">O(n)</span></div>
+          </div>
+          <div class="card">
+            <p class="card-label">Traversals</p>
+            <div class="card-row"><span>Inorder</span><span>1, 3, 5, 7, 9</span></div>
+            <div class="card-row"><span>Preorder</span><span>5, 3, 1, 7, 9</span></div>
+            <div class="card-row"><span>Postorder</span><span>1, 3, 9, 7, 5</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="contrast">
+        <span>Body 12.6:1</span>
+        <span>Primary 5.2:1</span>
+        <span>Muted 7.0:1</span>
+        <span>AA Pass</span>
+      </div>
+    </article>
+
+    <div class="footer-cta">
+      Pick one: type <code>1</code> through <code>6</code> in Claude Code.<br />
+      Want variations? Try <code>more like 3</code>, <code>more minimal</code>, or <code>none</code>.
+    </div>
+  </div>
+
+  <script>
+    const root = document.documentElement;
+    const btn = document.getElementById('theme-toggle');
+    btn.addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      root.setAttribute('data-theme', next);
+      btn.textContent = next === 'light' ? 'Switch to Dark' : 'Switch to Light';
+      document.querySelectorAll('.palette').forEach((el) => {
+        const tokens = next === 'dark' ? el.dataset.dark : el.dataset.light;
+        if (tokens) el.setAttribute('style', tokens);
+      });
+    });
+  </script>
+</body>
+</html>

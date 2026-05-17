@@ -1,0 +1,53 @@
+/* ═══════════════════════════════════════════
+   BST Visualizer Page
+   ═══════════════════════════════════════════ */
+
+.bst-page {
+  padding-bottom: 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.bst-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.bst-header-title h1 {
+  font-size: 1.75rem;
+  font-weight: 600;
+  margin: 0 0 0.3rem;
+  color: var(--text);
+}
+
+/* ── Two-column layout ── */
+.bst-layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .bst-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Sidebar ── */
+.bst-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  position: sticky;
+  top: 1rem;
+}
+
+/* ── Main canvas area ── */
+.bst-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}

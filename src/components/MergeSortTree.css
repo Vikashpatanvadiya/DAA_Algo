@@ -1,0 +1,227 @@
+/* ═══════════════════════════════════════════
+   Merge Sort Tree — matches project design system
+   ═══════════════════════════════════════════ */
+
+.ms-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+}
+
+/* ── Step description — same style as viz-annotation in other sorts ── */
+.ms-annotation {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.9rem 1.2rem;
+  box-shadow: var(--shadow);
+}
+
+.ms-annotation-text {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+/* ── Scroll container ── */
+.ms-scroll {
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 1rem 0.5rem 2rem;
+}
+
+/* ── Canvas: SVG sits behind the tree ── */
+.ms-canvas {
+  position: relative;
+  display: inline-flex;
+  min-width: 100%;
+  justify-content: center;
+}
+
+.ms-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Tree root ── */
+.ms-tree-root {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+}
+
+/* ── Column: node + children stacked vertically ── */
+.ms-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 12px;
+}
+
+/* Space below each node for the arrow */
+.ms-node-row {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 52px;
+}
+
+/* Children sit side by side */
+.ms-children {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+/* ── Node box ── */
+.ms-node {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  transition: box-shadow 0.2s, transform 0.2s;
+  position: relative;
+}
+
+/* Blue — divide / unsorted  (matches --accent family) */
+.ms-node--divide {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  border: 2px solid #1d4ed8;
+}
+
+/* Green — merged / sorted  (matches --bar-sorted / --success) */
+.ms-node--merged {
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  border: 2px solid #15803d;
+}
+
+/* Active node — amber glow ring (matches --warning) */
+.ms-node--active {
+  box-shadow:
+    0 0 0 3px var(--warning),
+    0 4px 16px rgba(245, 158, 11, 0.3);
+  transform: scale(1.04);
+}
+
+/* Ensure nodes never collapse to zero size during merge (when array is temporarily empty) */
+.ms-node {
+  min-width: 42px;
+  min-height: 42px;
+}
+
+/* ── Cell inside a node ── */
+.ms-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  height: 42px;
+  padding: 0 8px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  color: #fff;
+  border-right: 1px solid rgba(255, 255, 255, 0.15);
+  position: relative;
+  user-select: none;
+  letter-spacing: 0.01em;
+}
+
+.ms-cell:last-child {
+  border-right: none;
+}
+
+/* Red split line after midpoint cell — matches --highlight */
+.ms-cell--split::after {
+  content: '';
+  position: absolute;
+  right: -2px;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  background: var(--highlight);
+  border-radius: 2px;
+  z-index: 2;
+}
+
+/* ── Merge comparison highlights ── */
+
+/* Yellow ring — element currently being compared */
+.ms-cell--compare {
+  outline: 2.5px solid #fbbf24;
+  outline-offset: -2px;
+  border-radius: 4px;
+  z-index: 1;
+  position: relative;
+}
+.ms-cell--compare::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(251, 191, 36, 0.30);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+/* Orange-red ring — element chosen / taken */
+.ms-cell--taken {
+  outline: 2.5px solid #f43f5e;
+  outline-offset: -2px;
+  border-radius: 4px;
+  z-index: 1;
+  position: relative;
+}
+.ms-cell--taken::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(244, 63, 94, 0.30);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+/* Bright green ring — element just placed into merged result */
+.ms-cell--placed {
+  outline: 2.5px solid #34d399;
+  outline-offset: -2px;
+  border-radius: 4px;
+  z-index: 1;
+  position: relative;
+}
+.ms-cell--placed::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(52, 211, 153, 0.30);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+/* ── Responsive ── */
+@media (max-width: 640px) {
+  .ms-cell {
+    min-width: 30px;
+    height: 34px;
+    font-size: 0.78rem;
+    padding: 0 5px;
+  }
+
+  .ms-col {
+    padding: 0 6px;
+  }
+
+  .ms-node-row {
+    margin-bottom: 40px;
+  }
+}

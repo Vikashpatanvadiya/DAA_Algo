@@ -1,0 +1,248 @@
+/* ═══════════════════════════════════════════
+   AVL Tree Visualizer
+   ═══════════════════════════════════════════ */
+
+.avl-page {
+  padding-bottom: 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.avl-header h1 {
+  font-size: 1.75rem;
+  font-weight: 600;
+  margin: 0 0 0.3rem;
+  color: var(--text);
+}
+
+/* ── Two-column layout ── */
+.avl-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .avl-layout { grid-template-columns: 1fr; }
+}
+
+/* ── Sidebar ── */
+.avl-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  position: sticky;
+  top: 1rem;
+}
+
+/* ── Card ── */
+.avl-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.1rem;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.avl-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+}
+
+/* Op tabs */
+.avl-op-tabs { display: flex; gap: 4px; }
+
+.avl-op-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0.42rem 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.avl-op-tab:hover { border-color: var(--accent); color: var(--accent); }
+.avl-op-tab.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+/* Input */
+.avl-input-row { display: flex; gap: 6px; }
+
+.avl-input {
+  flex: 1;
+  padding: 0.52rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  background: var(--bg-elevated);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.15s;
+}
+.avl-input:focus { border-color: var(--accent); }
+
+/* Traversal */
+.avl-trav-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+
+.avl-trav-btn {
+  padding: 0.38rem 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+}
+.avl-trav-btn:hover { border-color: var(--accent); color: var(--accent); }
+.avl-trav-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.avl-trav-run { width: 100%; margin-top: 2px; }
+
+/* Playback */
+.avl-progress { height: 6px; background: var(--bg-elevated); border-radius: 3px; overflow: hidden; }
+.avl-progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), #6366f1); border-radius: 3px; transition: width 0.3s; }
+.avl-step-counter { font-size: 0.78rem; font-family: var(--font-mono); color: var(--text-muted); text-align: center; }
+
+.avl-pb-btns { display: flex; align-items: center; justify-content: center; gap: 6px; }
+
+.avl-pb-btn {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-size: 0.95rem;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.avl-pb-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.avl-pb-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.avl-pb-play {
+  width: 42px; height: 42px;
+  background: var(--accent); border-color: var(--accent); color: #fff; font-size: 1rem;
+}
+.avl-pb-play:hover { filter: brightness(1.1); }
+
+.avl-speed-row { display: flex; align-items: center; gap: 8px; }
+.avl-speed-btns { display: flex; gap: 4px; }
+
+.avl-speed-btn {
+  padding: 3px 7px;
+  font-size: 0.72rem; font-weight: 600; font-family: var(--font-mono);
+  border: 1.5px solid var(--border); border-radius: 6px;
+  background: var(--bg-elevated); color: var(--text-muted);
+  cursor: pointer; transition: all 0.15s;
+}
+.avl-speed-btn:hover { border-color: var(--accent); color: var(--accent); }
+.avl-speed-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+/* Stats */
+.avl-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+
+.avl-stat {
+  background: var(--bg-elevated); border-radius: var(--radius-sm);
+  padding: 0.5rem 0.4rem;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+
+.avl-stat-val { font-size: 1.1rem; font-weight: 700; font-family: var(--font-mono); color: var(--text); }
+.avl-stat-key { font-size: 0.68rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+.avl-stat--good { color: var(--success); }
+
+.avl-op-badge {
+  background: var(--accent-soft); color: var(--accent);
+  border: 1px solid var(--accent); border-radius: var(--radius-sm);
+  padding: 0.3rem 0.7rem; font-size: 0.82rem; font-weight: 600;
+}
+
+/* Complexity table */
+.avl-cx-table { display: flex; flex-direction: column; gap: 3px; }
+
+.avl-cx-row {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 0.82rem; color: var(--text-muted);
+}
+.avl-cx-op { font-weight: 600; color: var(--text); }
+.avl-cx-row code {
+  font-family: var(--font-mono); font-size: 0.78rem;
+  background: var(--bg-elevated); padding: 1px 6px; border-radius: 4px; color: var(--success);
+}
+.avl-cx-space code { color: var(--accent); }
+
+/* Utility */
+.avl-util-row { display: flex; gap: 6px; }
+.avl-util-btn { flex: 1; font-size: 0.82rem; padding: 0.5rem; text-align: center; }
+.avl-util-reset { color: var(--highlight); border-color: var(--highlight); }
+.avl-util-reset:hover { background: var(--highlight-soft); }
+
+/* ── Main area ── */
+.avl-main { display: flex; flex-direction: column; gap: 1rem; }
+
+/* ── Rotation banner ── */
+.avl-rotation-banner {
+  border: 1.5px solid;
+  border-radius: var(--radius);
+  padding: 0.9rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+}
+
+.avl-rot-header { display: flex; align-items: center; gap: 10px; }
+
+.avl-rot-badge {
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  font-family: var(--font-mono);
+  padding: 3px 10px;
+  border-radius: 20px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.avl-rot-label {
+  font-size: 0.92rem;
+  font-weight: 700;
+  font-family: var(--font-sans);
+}
+
+.avl-rot-desc {
+  margin: 0;
+  font-size: 0.83rem;
+  line-height: 1.45;
+  opacity: 0.85;
+}
+
+.avl-rot-diagram {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  opacity: 0.75;
+  background: rgba(0,0,0,0.05);
+  padding: 4px 8px;
+  border-radius: 6px;
+  display: block;
+}
