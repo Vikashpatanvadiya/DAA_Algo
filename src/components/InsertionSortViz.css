@@ -1,0 +1,198 @@
+/* ═══════════════════════════════════════════
+   Insertion Sort Grid Visualization
+   ═══════════════════════════════════════════ */
+
+.is-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.is-annotation {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.7rem 0.9rem;
+  box-shadow: var(--shadow);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.is-annotation-text {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--text);
+  font-family: var(--font-sans);
+  word-break: break-word;
+}
+
+/* ── Scroll wrapper ── */
+.is-scroll {
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 0.4rem 0 0.75rem;
+}
+
+/* ── Grid container — SVG overlays the rows ── */
+.is-grid-wrap {
+  position: relative;
+  display: inline-block;
+  min-width: 100%;
+}
+
+.is-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* ── Grid: stacked rows ── */
+.is-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0.35rem 0;
+}
+
+/* ── Single pass row ── */
+.is-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 0;
+}
+
+/* Extra space below rows that have a connector */
+.is-row--has-connector {
+  padding-bottom: 40px;
+}
+
+/* Pass label (left side) */
+.is-pass-label {
+  width: 64px;
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  text-align: right;
+  padding-right: 3px;
+  transition: color 0.2s;
+}
+
+.is-pass-label--active {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* ── Cells row ── */
+.is-cells {
+  display: flex;
+  flex-direction: row;
+  gap: 5px;
+}
+
+/* ── Individual cell ── */
+.is-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-sm);
+  font-size: 0.92rem;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  color: #fff;
+  user-select: none;
+  transition: background 0.25s, box-shadow 0.2s, transform 0.15s;
+  position: relative;
+  z-index: 1;
+}
+
+/* Completed pass rows — muted blue */
+.is-cell--done {
+  background: #3b82f6;
+  box-shadow: 0 2px 6px rgba(59, 130, 246, 0.15);
+  opacity: 0.85;
+}
+
+/* Current pass — brighter blue */
+.is-cell--active {
+  background: #2563eb;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+}
+
+/* Key element to insert — accent blue with ring */
+.is-cell--current {
+  background: #2563eb;
+  box-shadow: 0 0 0 2.5px var(--accent), 0 4px 12px rgba(14, 165, 233, 0.3);
+}
+
+/* Being compared — cyan */
+.is-cell--compare {
+  background: #0ea5e9;
+  box-shadow: 0 0 0 2px #38bdf8, 0 4px 10px rgba(14, 165, 233, 0.3);
+}
+
+/* Being shifted — amber/warning */
+.is-cell--shifting {
+  background: #f59e0b;
+  color: #111827;
+  box-shadow: 0 0 0 2.5px #fbbf24, 0 4px 14px rgba(245, 158, 11, 0.4);
+  z-index: 3;
+}
+
+/* Open slot — dashed outline */
+.is-cell--open {
+  background: var(--bg-elevated);
+  border: 2px dashed var(--warning);
+  color: var(--text-muted);
+}
+
+/* Just inserted — green */
+.is-cell--inserted {
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  box-shadow: 0 0 0 2.5px #4ade80, 0 4px 14px rgba(22, 163, 74, 0.4);
+  z-index: 3;
+}
+
+/* Sorted — green */
+.is-cell--sorted {
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.25);
+}
+
+/* ── Responsive ── */
+@media (max-width: 640px) {
+  .is-cell {
+    width: 36px;
+    height: 36px;
+    font-size: 0.78rem;
+    border-radius: 6px;
+  }
+
+  .is-pass-label {
+    width: 46px;
+    font-size: 0.65rem;
+  }
+
+  .is-cells {
+    gap: 3px;
+  }
+
+  .is-row {
+    gap: 8px;
+  }
+
+  .is-row--has-connector {
+    padding-bottom: 34px;
+  }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef, useLayoutEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import PlaybackControls from '../components/PlaybackControls';
@@ -101,14 +101,14 @@ function buildHeapifySteps(input, type) {
   return { finalHeap: a, steps };
 }
 
-function heapPositions(length) {
+function heapPositions(length, containerWidth) {
   return Array.from({ length }, (_, index) => {
     const depth = Math.floor(Math.log2(index + 1));
     const levelStart = 2 ** depth - 1;
     const offset = index - levelStart;
     const spots = 2 ** depth;
-    const x = ((offset + 0.5) / spots) * 100;
-    const y = 28 + depth * 82;
+    const x = ((offset + 0.5) / spots) * containerWidth;
+    const y = 30 + depth * 70;
     return { x, y };
   });
 }
@@ -122,11 +122,19 @@ export default function HeapVisualizer() {
   const [stepIndex, setStepIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState(1.5);
-  const [log, setLog] = useState([]);
+  const treeContainerRef = useRef(null);
+  const [containerWidth, setContainerWidth] = useState(400);
 
   const currentStep = steps[stepIndex] || null;
   const displayHeap = currentStep?.heap || heap;
-  const positions = useMemo(() => heapPositions(displayHeap.length), [displayHeap.length]);
+
+  useLayoutEffect(() => {
+    if (treeContainerRef.current) {
+      setContainerWidth(treeContainerRef.current.offsetWidth);
+    }
+  }, [displayHeap.length]);
+
+  const positions = useMemo(() => heapPositions(displayHeap.length, containerWidth), [displayHeap.length, containerWidth]);
 
   useEffect(() => {
     if (!isPlaying || steps.length === 0) return undefined;
@@ -143,10 +151,10 @@ export default function HeapVisualizer() {
   }, [isPlaying, steps, speed]);
 
   const stats = useMemo(() => ({
-    size: heap.length,
-    root: heap[0] ?? 'null',
-    height: heap.length ? Math.floor(Math.log2(heap.length)) + 1 : 0,
-  }), [heap]);
+    size: displayHeap.length,
+    root: displayHeap[0] ?? 'null',
+    height: displayHeap.length ? Math.floor(Math.log2(displayHeap.length)) + 1 : 0,
+  }), [displayHeap]);
 
   const runInsert = () => {
     const parsed = Number(insertValue);
@@ -156,7 +164,6 @@ export default function HeapVisualizer() {
     setSteps(result.steps);
     setStepIndex(0);
     setIsPlaying(true);
-    setLog((prev) => [{ ts: Date.now(), msg: result.steps[result.steps.length - 1]?.description || 'Insert complete.' }, ...prev].slice(0, 12));
   };
 
   const runHeapify = () => {
@@ -167,7 +174,6 @@ export default function HeapVisualizer() {
     setSteps(result.steps);
     setStepIndex(0);
     setIsPlaying(true);
-    setLog((prev) => [{ ts: Date.now(), msg: result.steps[result.steps.length - 1]?.description || 'Heapify complete.' }, ...prev].slice(0, 12));
   };
 
   return (
@@ -240,30 +246,45 @@ export default function HeapVisualizer() {
             <div className="heap-grid">
               <div className="heap-tree-wrap">
                 <h4 className="heap-section-title">Heap tree</h4>
-                <div className="heap-tree">
+                <div className="heap-tree" ref={treeContainerRef}>
+                  {/* Draw edges first (behind nodes) */}
+                  {displayHeap.map((value, index) => {
+                    const parentIndex = index === 0 ? null : Math.floor((index - 1) / 2);
+                    if (parentIndex == null) return null;
+                    const pos = positions[index];
+                    const parent = positions[parentIndex];
+                    const dx = pos.x - parent.x;
+                    const dy = pos.y - parent.y;
+                    const length = Math.sqrt(dx * dx + dy * dy);
+                    const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+                    return (
+                      <div
+                        key={`edge-${index}`}
+                        className="heap-edge"
+                        style={{
+                          left: `${parent.x}px`,
+                          top: `${parent.y + 21}px`,
+                          width: `${length}px`,
+                          transform: `rotate(${angle}deg)`,
+                        }}
+                      />
+                    );
+                  })}
+
+                  {/* Draw nodes */}
                   {displayHeap.map((value, index) => {
                     const pos = positions[index];
-                    const parentIndex = index === 0 ? null : Math.floor((index - 1) / 2);
                     const isActive = currentStep?.active?.includes(index);
                     const isCompare = currentStep?.compare?.includes(index);
                     return (
-                      <div key={`${index}-${value}`}>
-                        {parentIndex != null && (() => {
-                          const parent = positions[parentIndex];
-                          const dx = pos.x - parent.x;
-                          const dy = pos.y - parent.y;
-                          const length = Math.sqrt((dx * 7.2) ** 2 + dy ** 2);
-                          const angle = Math.atan2(dy, dx * 7.2) * (180 / Math.PI);
-                          return <div className="heap-edge" style={{ left: `${parent.x}%`, top: `${parent.y}px`, width: `${length}px`, transform: `rotate(${angle}deg)` }} />;
-                        })()}
-                        <motion.div
-                          className={`heap-node ${isActive ? 'active' : ''} ${isCompare ? 'compare' : ''}`}
-                          style={{ left: `calc(${pos.x}% - 26px)`, top: `${pos.y}px` }}
-                          layout
-                        >
-                          {value}
-                        </motion.div>
-                      </div>
+                      <motion.div
+                        key={index}
+                        className={`heap-node ${isActive ? 'active' : ''} ${isCompare ? 'compare' : ''}`}
+                        style={{ left: `${pos.x - 21}px`, top: `${pos.y}px` }}
+                        layout
+                      >
+                        {value}
+                      </motion.div>
                     );
                   })}
                 </div>
@@ -284,15 +305,6 @@ export default function HeapVisualizer() {
                   ))}
                 </div>
               </div>
-            </div>
-          </div>
-
-          <div className="ds-log">
-            <span className="ds-label">Step log</span>
-            <div className="ds-log-list">
-              {(log.length ? log : [{ ts: 0, msg: 'No heap operations yet. Try insert or heapify to generate steps.' }]).map((entry, index) => (
-                <div key={`${entry.ts}-${index}`} className={`ds-log-entry ${index === 0 ? 'ds-log-entry--latest' : ''}`}>{entry.msg}</div>
-              ))}
             </div>
           </div>
         </main>

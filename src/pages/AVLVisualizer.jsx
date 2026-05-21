@@ -203,7 +203,7 @@ export default function AVLVisualizer() {
                 <span className="avl-stat-key">Height</span>
               </div>
               <div className="avl-stat">
-                <span className="avl-stat-val avl-stat--good">Yes</span>
+                <span className={`avl-stat-val ${stats.isBalanced !== false ? 'avl-stat--good' : 'avl-stat--bad'}`}>{stats.isBalanced !== false ? 'Yes' : 'No'}</span>
                 <span className="avl-stat-key">Balanced</span>
               </div>
             </div>

@@ -127,10 +127,9 @@ export function bubbleSortSteps(arr) {
     );
 
     if (!swapped) {
-      // Mark all remaining as sorted
       rows[rows.length - 1] = { ...rows[rows.length - 1], sortedFrom: 0, done: true };
       steps.push({
-        rows: rows.map((r) => ({ ...r, sortedFrom: 0 })),
+        rows: rows.map((r) => ({ ...r })),
         currentRow: rows.length - 1,
         description: 'No swaps in this pass — array is already sorted! Early exit.',
         variables: { n },
@@ -140,14 +139,14 @@ export function bubbleSortSteps(arr) {
   }
 
   // Final fully-sorted row
-  rows.push({
-    passLabel: 'Sorted',
+  rows[rows.length - 1] = {
+    passLabel: `Pass ${n - 1}`,
     array: [...a],
     sortedFrom: 0,
     swapLeft: -1, swapRight: -1,
     compareLeft: -1, compareRight: -1,
     done: true,
-  });
+  };
 
   steps.push({
     rows: rows.map((r) => ({ ...r })),

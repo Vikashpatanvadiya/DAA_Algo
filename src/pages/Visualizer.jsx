@@ -6,13 +6,20 @@ import MergeSortTree from '../components/MergeSortTree';
 import QuickSortTree from '../components/QuickSortTree';
 import BubbleSortViz from '../components/BubbleSortViz';
 import SelectionSortViz from '../components/SelectionSortViz';
+import InsertionSortViz from '../components/InsertionSortViz';
 import SearchArrayViz from '../components/SearchArrayViz';
+import GraphViz from '../components/GraphViz';
+import BTreeViz from '../components/BTreeViz';
+import TreeInfoPanel from '../components/TreeInfoPanel';
 import ErrorBoundary from '../components/ErrorBoundary';
 import PlaybackControls from '../components/PlaybackControls';
 import VariablesPanel from '../components/VariablesPanel';
 import { getSteps, parseArrayInput } from '../algorithms';
 import { getAlgorithmBySlug } from '../data/algorithms';
 import './Visualizer.css';
+
+const GRAPH_ALGOS = new Set(['prims-algorithm', 'kruskals-algorithm', 'dijkstras-algorithm']);
+const TREE_ALGOS = new Set(['b-tree', '2-3-tree']);
 
 const defaultInputs = {
   'selection-sort': '64, 25, 12, 22, 11',
@@ -22,6 +29,11 @@ const defaultInputs = {
   'quick-sort': '20, 2, 9, 7, 12, 15, 1, 6, 8',
   'linear-search': '7, 3, 9, 1, 5',
   'binary-search': '2, 4, 6, 8, 10, 12, 14',
+  'prims-algorithm': 'A-B-4, A-H-8, B-C-8, B-H-11, C-D-7, C-F-4, C-I-2, D-E-9, D-F-14, E-F-10, F-G-2, G-H-1, G-I-6, H-I-7',
+  'kruskals-algorithm': 'A-B-4, A-H-8, B-C-8, B-H-11, C-D-7, C-F-4, C-I-2, D-E-9, D-F-14, E-F-10, F-G-2, G-H-1, G-I-6, H-I-7',
+  'dijkstras-algorithm': 'A-B-4, A-H-8, B-C-8, B-H-11, C-D-7, C-F-4, C-I-2, D-E-9, D-F-14, E-F-10, F-G-2, G-H-1, G-I-6, H-I-7',
+  'b-tree': 'ins:10, ins:20, ins:5, ins:6, ins:12, ins:30, ins:7, ins:17, ins:25',
+  '2-3-tree': 'ins:10, ins:20, ins:5, ins:6, ins:12, ins:30, ins:7, ins:17',
 };
 
 const defaultTargets = {
@@ -29,11 +41,18 @@ const defaultTargets = {
   'binary-search': '10',
 };
 
+const defaultStartVertices = {
+  'prims-algorithm': 'A',
+  'kruskals-algorithm': 'A',
+  'dijkstras-algorithm': 'A',
+};
+
 export default function Visualizer() {
   const { slug } = useParams();
   const algo = useMemo(() => getAlgorithmBySlug(slug), [slug]);
   const [inputStr, setInputStr] = useState(defaultInputs[slug] || '5, 2, 8, 1, 9');
   const [targetStr, setTargetStr] = useState(defaultTargets[slug] || '');
+  const [startVertex, setStartVertex] = useState(defaultStartVertices[slug] || '');
   const [steps, setSteps] = useState([]);
   const [stepIndex, setStepIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -41,8 +60,24 @@ export default function Visualizer() {
   const [activeTab, setActiveTab] = useState('visualize');
   const playRef = useRef(null);
   const isSearchAlgo = slug === 'linear-search' || slug === 'binary-search';
+  const isGraphAlgo = GRAPH_ALGOS.has(slug);
+  const isTreeAlgo = TREE_ALGOS.has(slug);
 
-  const buildSteps = useCallback(() => {
+  useEffect(() => {
+    if (!algo || !slug) return;
+    if (isGraphAlgo) {
+      const opts = { startVertex: startVertex.trim() || undefined };
+      const s = getSteps(slug, inputStr, opts);
+      setSteps(s || []);
+      setStepIndex(0);
+      return;
+    }
+    if (isTreeAlgo) {
+      const s = getSteps(slug, inputStr, {});
+      setSteps(s || []);
+      setStepIndex(0);
+      return;
+    }
     const parsed = parseArrayInput(inputStr);
     if (!parsed || parsed.length === 0) {
       setSteps([]);
@@ -58,11 +93,38 @@ export default function Visualizer() {
     const s = getSteps(slug, parsed, { target });
     setSteps(s || []);
     setStepIndex(0);
-  }, [slug, inputStr, targetStr, isSearchAlgo]);
+  }, [slug]);
 
-  useEffect(() => {
-    if (algo && slug) buildSteps();
-  }, [algo, slug, buildSteps]);
+  const runVisualization = useCallback(() => {
+    if (isGraphAlgo) {
+      const opts = { startVertex: startVertex.trim() || undefined };
+      const s = getSteps(slug, inputStr, opts);
+      setSteps(s || []);
+      setStepIndex(0);
+      return;
+    }
+    if (isTreeAlgo) {
+      const s = getSteps(slug, inputStr, {});
+      setSteps(s || []);
+      setStepIndex(0);
+      return;
+    }
+    const parsed = parseArrayInput(inputStr);
+    if (!parsed || parsed.length === 0) {
+      setSteps([]);
+      setStepIndex(0);
+      return;
+    }
+    const target = isSearchAlgo ? Number(targetStr) : undefined;
+    if (isSearchAlgo && Number.isNaN(target)) {
+      setSteps([]);
+      setStepIndex(0);
+      return;
+    }
+    const s = getSteps(slug, parsed, { target });
+    setSteps(s || []);
+    setStepIndex(0);
+  }, [slug, inputStr, targetStr, startVertex, isSearchAlgo, isGraphAlgo, isTreeAlgo]);
 
   useEffect(() => {
     if (!isPlaying || steps.length === 0) return;
@@ -82,10 +144,11 @@ export default function Visualizer() {
   useEffect(() => {
     setInputStr(defaultInputs[slug] || '5, 2, 8, 1, 9');
     setTargetStr(defaultTargets[slug] || '');
+    setStartVertex(defaultStartVertices[slug] || '');
   }, [slug]);
 
   const currentStep = steps[stepIndex];
-  const hasSteps = steps.length > 0;
+  const hasSteps = steps.length > 0 && currentStep;
 
   if (!algo) {
     return (
@@ -131,14 +194,30 @@ export default function Visualizer() {
           >
             <div className="user-input-section">
               <label>
-                <span>Your array (comma or space separated)</span>
-                <input
-                  type="text"
-                  value={inputStr}
-                  onChange={(e) => setInputStr(e.target.value)}
-                  placeholder="e.g. 64, 25, 12, 22, 11"
-                  className="input-array"
-                />
+                <span>{isGraphAlgo ? 'Weighted edges (from-to-weight)' : isTreeAlgo ? 'Operations (ins:X, del:X)' : 'Your array (comma or space separated)'}</span>
+                {isGraphAlgo ? (
+                  <textarea
+                    value={inputStr}
+                    onChange={(e) => setInputStr(e.target.value)}
+                    placeholder="e.g. A-B-4, A-C-2, B-C-1"
+                    className="input-array input-graph"
+                  />
+                ) : isTreeAlgo ? (
+                  <textarea
+                    value={inputStr}
+                    onChange={(e) => setInputStr(e.target.value)}
+                    placeholder="e.g. ins:10, ins:20, ins:5, del:6"
+                    className="input-array input-graph"
+                  />
+                ) : (
+                  <input
+                    type="text"
+                    value={inputStr}
+                    onChange={(e) => setInputStr(e.target.value)}
+                    placeholder="e.g. 64, 25, 12, 22, 11"
+                    className="input-array"
+                  />
+                )}
               </label>
               {isSearchAlgo && (
                 <label>
@@ -152,7 +231,19 @@ export default function Visualizer() {
                   />
                 </label>
               )}
-              <button type="button" className="btn btn-secondary" onClick={buildSteps}>
+              {isGraphAlgo && (
+                <label>
+                  <span>Start vertex</span>
+                  <input
+                    type="text"
+                    value={startVertex}
+                    onChange={(e) => setStartVertex(e.target.value)}
+                    placeholder="e.g. A"
+                    className="input-array input-target"
+                  />
+                </label>
+              )}
+              <button type="button" className="btn btn-secondary" onClick={runVisualization}>
                 Run with this input
               </button>
             </div>
@@ -162,8 +253,19 @@ export default function Visualizer() {
                 <div className="step-progress" role="progressbar" aria-valuenow={stepIndex + 1} aria-valuemin={1} aria-valuemax={steps.length}>
                   <div className="step-progress-fill" style={{ width: `${((stepIndex + 1) / steps.length) * 100}%` }} />
                 </div>
+                <PlaybackControls
+                  stepIndex={stepIndex}
+                  totalSteps={steps.length}
+                  isPlaying={isPlaying}
+                  onPrev={() => setStepIndex((i) => Math.max(0, i - 1))}
+                  onNext={() => setStepIndex((i) => Math.min(steps.length - 1, i + 1))}
+                  onPlayPause={() => setIsPlaying((p) => !p)}
+                  onReset={() => { setStepIndex(0); setIsPlaying(false); }}
+                  onSpeedChange={setSpeed}
+                  speed={speed}
+                />
                 <div className="viz-with-vars">
-                  <div className={`viz-area${(slug === 'merge-sort' || slug === 'quick-sort' || slug === 'bubble-sort' || slug === 'selection-sort') ? ' viz-area--tree' : ''}`}>
+                    <div className={`viz-area${(slug === 'merge-sort' || slug === 'quick-sort' || slug === 'bubble-sort' || slug === 'selection-sort' || slug === 'insertion-sort' || isGraphAlgo || isTreeAlgo) ? ' viz-area--tree' : ''}`}>
                     <ErrorBoundary>
                       {slug === 'merge-sort' ? (
                         <MergeSortTree
@@ -189,12 +291,22 @@ export default function Visualizer() {
                           currentRow={currentStep.currentRow}
                           description={currentStep.description}
                         />
+                      ) : slug === 'insertion-sort' ? (
+                        <InsertionSortViz
+                          rows={currentStep.rows}
+                          currentRow={currentStep.currentRow}
+                          description={currentStep.description}
+                        />
                       ) : isSearchAlgo ? (
                         <SearchArrayViz
                           array={currentStep.array}
                           highlights={currentStep.highlights}
                           description={currentStep.description}
                         />
+                      ) : isGraphAlgo ? (
+                        <GraphViz step={currentStep} algoType={slug === 'kruskals-algorithm' ? 'kruskal' : slug === 'dijkstras-algorithm' ? 'dijkstra' : 'prim'} />
+                      ) : isTreeAlgo ? (
+                        <BTreeViz step={currentStep} />
                       ) : (
                         <VizWithAnnotation
                           array={currentStep.array}
@@ -205,27 +317,24 @@ export default function Visualizer() {
                       )}
                     </ErrorBoundary>
                   </div>
-                  <VariablesPanel variables={currentStep.variables} />
+                  {isTreeAlgo ? (
+                    <TreeInfoPanel step={currentStep} />
+                  ) : (
+                    <VariablesPanel variables={currentStep.variables} />
+                  )}
                 </div>
-                <PlaybackControls
-                  stepIndex={stepIndex}
-                  totalSteps={steps.length}
-                  isPlaying={isPlaying}
-                  onPrev={() => setStepIndex((i) => Math.max(0, i - 1))}
-                  onNext={() => setStepIndex((i) => Math.min(steps.length - 1, i + 1))}
-                  onPlayPause={() => setIsPlaying((p) => !p)}
-                  onReset={() => { setStepIndex(0); setIsPlaying(false); }}
-                  onSpeedChange={setSpeed}
-                  speed={speed}
-                />
               </>
             )}
 
             {!hasSteps && (
               <p className="text-muted">
-                {isSearchAlgo
-                  ? 'Enter a valid array and target value, then click “Run with this input”.'
-                  : 'Enter a valid array (e.g. 5, 2, 8, 1) and click “Run with this input”.'}
+                {isTreeAlgo
+                  ? 'Enter operations like ins:10, ins:20, del:6 then click "Run with this input".'
+                  : isGraphAlgo
+                  ? 'Enter weighted edges like A-B-4 plus a start vertex, then click "Run with this input".'
+                  : isSearchAlgo
+                  ? 'Enter a valid array and target value, then click "Run with this input".'
+                  : 'Enter a valid array (e.g. 5, 2, 8, 1) and click "Run with this input".'}
               </p>
             )}
           </motion.div>
@@ -257,9 +366,9 @@ export default function Visualizer() {
               <div className="complexity-card">
                 <h4>Time complexity</h4>
                 <ul>
-                  {algo.timeComplexity.best && <li><strong>Best:</strong> <code>{algo.timeComplexity.best}</code></li>}
-                  <li><strong>Average:</strong> <code>{algo.timeComplexity.average}</code></li>
-                  <li><strong>Worst:</strong> <code>{algo.timeComplexity.worst}</code></li>
+                  {algo.timeComplexity?.best && <li><strong>Best:</strong> <code>{algo.timeComplexity.best}</code></li>}
+                  {algo.timeComplexity?.average && <li><strong>Average:</strong> <code>{algo.timeComplexity.average}</code></li>}
+                  {algo.timeComplexity?.worst && <li><strong>Worst:</strong> <code>{algo.timeComplexity.worst}</code></li>}
                 </ul>
               </div>
               <div className="complexity-card">
@@ -302,6 +411,7 @@ export default function Visualizer() {
                     onClick={() => {
                       setInputStr(Array.isArray(tc.input) ? tc.input.join(', ') : String(tc.input));
                       if (tc.target != null) setTargetStr(String(tc.target));
+                      if (tc.startVertex != null) setStartVertex(String(tc.startVertex));
                       setActiveTab('visualize');
                     }}
                   >

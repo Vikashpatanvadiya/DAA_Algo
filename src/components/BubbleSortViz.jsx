@@ -7,19 +7,21 @@ import './BubbleSortViz.css';
  *
  * Props:
  *   rows        — array of row snapshots
- *   currentRow  — index of the active (live) row
+ *   currentRow  — index of the active row
  *   description — step description string
  */
 export default function BubbleSortViz({ rows, currentRow, description }) {
-  const gridRef   = useRef(null);
-  const cellRefs  = useRef({});  // key: `${rowIdx}-${colIdx}`
-  const [arrows, setArrows] = useState([]);
+  const gridRef  = useRef(null);
+  const cellRefs = useRef({});
+  const [connectors, setConnectors] = useState([]);
 
-  // Recompute swap arrows whenever rows change
-  const rowKey = rows ? rows.map((r) => `${r.array.join(',')}-${r.swapLeft}`).join('|') : '';
+  // Recompute connectors whenever rows change
+  const rowKey = rows
+    ? rows.map((r) => `${r.array.join(',')}-${r.swapLeft}-${r.compareLeft}-${r.sortedFrom}`).join('|')
+    : '';
 
   useLayoutEffect(() => {
-    if (!gridRef.current || !rows) { setArrows([]); return; }
+    if (!gridRef.current || !rows) { setConnectors([]); return; }
 
     const raf = requestAnimationFrame(() => {
       if (!gridRef.current) return;
@@ -27,7 +29,8 @@ export default function BubbleSortViz({ rows, currentRow, description }) {
       const next = [];
 
       rows.forEach((row, ri) => {
-        if (row.swapLeft >= 0 && row.swapRight >= 0) {
+        // Swap bracket: swapLeft ↔ swapRight
+        if (row.swapLeft >= 0 && row.swapRight >= 0 && row.swapLeft !== row.swapRight) {
           const lEl = cellRefs.current[`${ri}-${row.swapLeft}`];
           const rEl = cellRefs.current[`${ri}-${row.swapRight}`];
           if (lEl && rEl) {
@@ -35,16 +38,18 @@ export default function BubbleSortViz({ rows, currentRow, description }) {
             const rr = rEl.getBoundingClientRect();
             next.push({
               key: `swap-${ri}`,
+              type: 'swap',
               x1: lr.left + lr.width / 2 - box.left,
               x2: rr.left + rr.width / 2 - box.left,
-              y:  lr.top  + lr.height / 2 - box.top,
-              h:  lr.height,
+              y1: lr.bottom - box.top,
+              cellH: lr.height,
+              label: 'swapping',
             });
           }
         }
       });
 
-      setArrows(next);
+      setConnectors(next);
     });
 
     return () => cancelAnimationFrame(raf);
@@ -55,7 +60,6 @@ export default function BubbleSortViz({ rows, currentRow, description }) {
 
   return (
     <div className="bs-wrapper">
-      {/* Description annotation */}
       {description && (
         <motion.div
           className="bs-annotation"
@@ -71,30 +75,46 @@ export default function BubbleSortViz({ rows, currentRow, description }) {
       <div className="bs-scroll">
         <div className="bs-grid-wrap" ref={gridRef}>
 
-          {/* SVG swap arrows overlay */}
+          {/* SVG connectors overlay */}
           <svg className="bs-svg" aria-hidden="true">
-            {arrows.map(({ key, x1, x2, y, h }) => {
-              const mid = (x1 + x2) / 2;
-              const arc = h * 0.7;
-              // Top arc: left → right
-              const topPath = `M${x1},${y - 4} Q${mid},${y - arc} ${x2},${y - 4}`;
-              // Bottom arc: right → left
-              const botPath = `M${x2},${y + 4} Q${mid},${y + arc} ${x1},${y + 4}`;
-              const aw = 7; const ah = 6;
+            {connectors.map(({ key, type, x1, x2, y1, cellH, label }) => {
+              const dropY = y1 + 10;
+              const bracketH = 18;
+              const midX = (x1 + x2) / 2;
+              const arrowH = 7;
+              const arrowW = 5;
+              const color = type === 'swap' ? 'var(--highlight)' : 'var(--accent)';
+
+              // Bracket path: down from x1, across to x2, up to x2
+              const bracketPath = [
+                `M${x1},${dropY}`,
+                `L${x1},${dropY + bracketH}`,
+                `L${x2},${dropY + bracketH}`,
+                `L${x2},${dropY}`,
+              ].join(' ');
+
+              // Arrowheads pointing up at both ends
+              const a1 = `${x1},${dropY} ${x1 - arrowW},${dropY + arrowH} ${x1 + arrowW},${dropY + arrowH}`;
+              const a2 = `${x2},${dropY} ${x2 - arrowW},${dropY + arrowH} ${x2 + arrowW},${dropY + arrowH}`;
+
               return (
                 <g key={key}>
-                  {/* Top arc with arrowhead pointing right */}
-                  <path d={topPath} fill="none" stroke="var(--highlight)" strokeWidth="2.2" />
-                  <polygon
-                    points={`${x2},${y - 4} ${x2 - aw},${y - 4 - ah} ${x2 - aw},${y - 4 + ah}`}
-                    fill="var(--highlight)"
-                  />
-                  {/* Bottom arc with arrowhead pointing left */}
-                  <path d={botPath} fill="none" stroke="var(--highlight)" strokeWidth="2.2" />
-                  <polygon
-                    points={`${x1},${y + 4} ${x1 + aw},${y + 4 - ah} ${x1 + aw},${y + 4 + ah}`}
-                    fill="var(--highlight)"
-                  />
+                  <path d={bracketPath} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" />
+                  <polygon points={a1} fill={color} />
+                  <polygon points={a2} fill={color} />
+                  {label && (
+                    <text
+                      x={midX}
+                      y={dropY + bracketH + 16}
+                      textAnchor="middle"
+                      fontSize="11"
+                      fontWeight="600"
+                      fontFamily="var(--font-sans)"
+                      fill={color}
+                    >
+                      {label}
+                    </text>
+                  )}
                 </g>
               );
             })}
@@ -104,10 +124,15 @@ export default function BubbleSortViz({ rows, currentRow, description }) {
           <div className="bs-grid">
             {rows.map((row, ri) => {
               const isCurrentRow = ri === currentRow;
+              const hasConnector = connectors.some((c) => c.key.endsWith(`-${ri}`));
+
               return (
-                <div className="bs-row" key={ri}>
+                <div
+                  className={`bs-row${hasConnector ? ' bs-row--has-connector' : ''}`}
+                  key={ri}
+                >
                   {/* Pass label */}
-                  <div className={`bs-pass-label ${isCurrentRow ? 'bs-pass-label--active' : ''}`}>
+                  <div className={`bs-pass-label${isCurrentRow ? ' bs-pass-label--active' : ''}`}>
                     {row.passLabel}
                   </div>
 

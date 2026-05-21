@@ -62,6 +62,10 @@ export function mergeSortSteps(input) {
       );
     }
 
+    if (n === 0) {
+      return [];
+    }
+
     if (n === 1) {
       push(
         `[${subArr[0]}] is a single element — already sorted.`,

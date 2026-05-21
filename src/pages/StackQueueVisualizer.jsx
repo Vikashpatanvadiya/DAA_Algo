@@ -81,6 +81,7 @@ export default function StackQueueVisualizer() {
 
   const runOperation = (operation) => {
     const parsed = Number(value);
+    if ((operation === 'push' || operation === 'enqueue') && Number.isNaN(parsed)) return;
     const result = mode === 'stack'
       ? buildStackSteps(blocks, operation, parsed)
       : buildQueueSteps(blocks, operation, parsed);

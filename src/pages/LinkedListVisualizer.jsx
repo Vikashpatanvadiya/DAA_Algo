@@ -119,11 +119,7 @@ function buildDeleteSteps(nodes, value) {
 
 function buildReverseSteps(nodes) {
   const working = cloneNodes(nodes);
-  const steps = [{
-    nodes: cloneNodes(working),
-    description: 'Start reversing the list by walking through it with prev, curr, and next pointers.',
-    pointers: working[0] ? { head: working[0].id, tail: working[working.length - 1].id, curr: working[0].id } : {},
-  }];
+  const steps = [];
 
   if (working.length <= 1) {
     steps.push({
@@ -134,29 +130,74 @@ function buildReverseSteps(nodes) {
     return { finalNodes: working, steps };
   }
 
+  const headId = working[0].id;
+  const tailId = working[working.length - 1].id;
+
+  steps.push({
+    nodes: cloneNodes(working),
+    description: 'Start reversing. Set prev = null, curr = head.',
+    pointers: { head: headId, tail: tailId, curr: working[0].id },
+    active: [working[0].id],
+  });
+
+  let prev = null;
   for (let i = 0; i < working.length; i++) {
     const curr = working[i];
-    const prev = working[i - 1];
-    const next = working[i + 1];
+    const next = i + 1 < working.length ? working[i + 1] : null;
+
+    if (next) {
+      steps.push({
+        nodes: cloneNodes(working),
+        description: `At ${curr.value}: save next pointer → ${next.value}.`,
+        pointers: {
+          ...(prev ? { prev: prev.id } : {}),
+          curr: curr.id,
+          next: next.id,
+          head: headId,
+          tail: tailId,
+        },
+        active: [curr.id, next.id],
+      });
+    }
+
     steps.push({
       nodes: cloneNodes(working),
-      description: `At node ${curr.value}, redirect its next pointer to ${prev ? prev.value : 'null'} and move the window forward.`,
+      description: `Redirect ${curr.value}.next → ${prev ? prev.value : 'null'}.`,
       pointers: {
         ...(prev ? { prev: prev.id } : {}),
         curr: curr.id,
-        ...(next ? { next: next.id } : {}),
+        head: headId,
+        tail: tailId,
       },
       active: [curr.id],
+      redirecting: [curr.id],
     });
+
+    prev = curr;
+
+    if (i + 1 < working.length) {
+      steps.push({
+        nodes: cloneNodes(working),
+        description: `Move forward: prev = ${prev.value}, curr = ${working[i + 1].value}.`,
+        pointers: {
+          prev: prev.id,
+          curr: working[i + 1].id,
+          head: headId,
+          tail: tailId,
+        },
+        active: [prev.id, working[i + 1].id],
+      });
+    }
   }
 
   const reversed = [...working].reverse();
   steps.push({
     nodes: cloneNodes(reversed),
-    description: 'All pointers have been flipped. The old tail becomes the new head.',
+    description: `All pointers flipped! New head = ${reversed[0].value}, new tail = ${reversed[reversed.length - 1].value}.`,
     pointers: { head: reversed[0].id, tail: reversed[reversed.length - 1].id },
-    reversed: reversed.map((node) => node.id),
+    reversed: reversed.map(n => n.id),
   });
+
   return { finalNodes: reversed, steps };
 }
 
@@ -304,6 +345,7 @@ export default function LinkedListVisualizer() {
                   const active = currentStep?.active?.includes(node.id);
                   const removing = currentStep?.removing?.includes(node.id);
                   const reversed = currentStep?.reversed?.includes(node.id);
+                  const redirecting = currentStep?.redirecting?.includes(node.id);
                   return (
                     <motion.div key={node.id} className="ll-node-wrap" layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.8 }}>
                       {pointers.head === node.id && <span className="ll-pointer-chip">head</span>}
@@ -311,7 +353,7 @@ export default function LinkedListVisualizer() {
                       {pointers.prev === node.id && <span className="ll-pointer-chip prev">prev</span>}
                       {pointers.curr === node.id && <span className="ll-pointer-chip">curr</span>}
                       {pointers.next === node.id && <span className="ll-pointer-chip next">next</span>}
-                      <div className={`ll-node ${active ? 'active' : ''} ${removing ? 'removing' : ''} ${reversed ? 'reversed' : ''}`}>
+                      <div className={`ll-node ${active ? 'active' : ''} ${removing ? 'removing' : ''} ${reversed ? 'reversed' : ''} ${redirecting ? 'redirecting' : ''}`}>
                         <span className="ll-node-value">{node.value}</span>
                         <span className="ll-node-next">{index === displayNodes.length - 1 ? 'next → null' : 'next →'}</span>
                       </div>

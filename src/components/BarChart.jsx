@@ -116,7 +116,7 @@ export default function BarChart({ array, highlights = {}, sortedUntil = -1 }) {
 
             return (
               <motion.div
-                key={`${i}`}
+                key={`${i}-${value}`}
                 className="bar-wrapper"
                 layout
                 transition={{ duration: 0.3 }}

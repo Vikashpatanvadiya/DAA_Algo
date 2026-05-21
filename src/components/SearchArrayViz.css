@@ -1,0 +1,231 @@
+/* ═══════════════════════════════════════════
+   Search Array Visualization
+   ═══════════════════════════════════════════ */
+
+.search-viz-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  width: 100%;
+}
+
+.search-annotation {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  box-shadow: var(--shadow);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.search-annotation-text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--text);
+  font-family: var(--font-sans);
+  word-break: break-word;
+}
+
+/* ── Range progress bar ── */
+.search-range-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.search-range-track {
+  width: 100%;
+  height: 6px;
+  background: var(--bg-elevated);
+  border-radius: 3px;
+  overflow: hidden;
+  position: relative;
+}
+
+.search-range-fill {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), #6366f1);
+  border-radius: 3px;
+  transition: left 0.3s ease, width 0.3s ease;
+}
+
+.search-range-labels {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.search-range-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.05rem;
+}
+
+.search-range-label-key {
+  font-size: 0.58rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.search-range-label-val {
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+
+/* ── Grid ── */
+.search-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: center;
+  padding: 0.5rem 0;
+}
+
+.search-cell-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+/* ── Pointer (mid / found arrow) ── */
+.search-pointer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  margin-bottom: 0.15rem;
+}
+
+.search-pointer-arrow {
+  font-size: 0.65rem;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.search-pointer-label {
+  font-size: 0.58rem;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  color: var(--accent);
+  background: color-mix(in oklab, var(--accent-soft) 50%, var(--bg-card) 50%);
+  padding: 0.1rem 0.35rem;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.search-pointer-label--found {
+  color: var(--success);
+  background: color-mix(in oklab, var(--success-soft) 50%, var(--bg-card) 50%);
+}
+
+/* ── Cells ── */
+.search-cell {
+  min-height: 78px;
+  width: 72px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-card);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s, opacity 0.2s;
+  position: relative;
+}
+
+.search-cell-index {
+  font-size: 0.62rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.search-cell-value {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text);
+  font-family: var(--font-mono);
+}
+
+/* Active search range */
+.search-cell--range {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--bg-card) 85%, var(--accent-soft) 15%);
+  box-shadow: 0 2px 10px rgba(59, 130, 246, 0.1);
+}
+
+/* Mid element being compared */
+.search-cell--mid {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--bg-card) 60%, var(--accent-soft) 40%);
+  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.2);
+}
+
+.search-cell--mid .search-cell-value {
+  color: var(--accent);
+}
+
+/* Found element */
+.search-cell--found {
+  border-color: var(--success);
+  background: color-mix(in oklab, var(--bg-card) 55%, var(--success-soft) 45%);
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.25);
+}
+
+.search-cell--found .search-cell-value {
+  color: var(--success);
+}
+
+/* Discarded elements */
+.search-cell--discarded {
+  border-color: transparent;
+  background: var(--bg-elevated);
+  opacity: 0.4;
+  box-shadow: none;
+}
+
+.search-cell--discarded .search-cell-value {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+/* Checked (linear search, not target) */
+.search-cell--checked {
+  border-color: transparent;
+  background: var(--bg-elevated);
+  opacity: 0.55;
+}
+
+.search-cell--checked .search-cell-value {
+  color: var(--text-muted);
+}
+
+/* ── Responsive ── */
+@media (max-width: 640px) {
+  .search-cell {
+    min-height: 68px;
+    width: 62px;
+  }
+
+  .search-cell-value {
+    font-size: 0.82rem;
+  }
+
+  .search-grid {
+    gap: 0.4rem;
+  }
+}

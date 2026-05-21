@@ -58,25 +58,21 @@ export function binarySearchSteps(arr, target) {
     }
 
     if (a[mid] < target) {
-      const oldLeft = left;
+      const discarded = [];
+      for (let i = left; i < mid; i++) discarded.push(i);
       left = mid + 1;
       pushStep(
         `${a[mid]} is smaller than ${target}, so discard the left half and continue in [${left}..${right}].`,
-        {
-          mid,
-          discarded: a.map((_, index) => index < left && index >= oldLeft),
-        },
+        { mid, discarded },
         { mid, 'arr[mid]': a[mid] }
       );
     } else {
-      const oldRight = right;
+      const discarded = [];
+      for (let i = mid + 1; i <= right; i++) discarded.push(i);
       right = mid - 1;
       pushStep(
         `${a[mid]} is larger than ${target}, so discard the right half and continue in [${left}..${right}].`,
-        {
-          mid,
-          discarded: a.map((_, index) => index > right && index <= oldRight),
-        },
+        { mid, discarded },
         { mid, 'arr[mid]': a[mid] }
       );
     }

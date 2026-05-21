@@ -1,0 +1,93 @@
+.btree-viz {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  width: 100%;
+}
+
+.btree-annotation {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  box-shadow: var(--shadow);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.btree-annotation-text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--text);
+  font-family: var(--font-sans);
+  word-break: break-word;
+}
+
+.btree-canvas {
+  width: 100%;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  padding: 0.25rem 0;
+}
+
+.btree-svg {
+  display: block;
+  min-width: fit-content;
+  height: auto;
+}
+
+.btree-edge {
+  stroke: var(--accent-soft);
+  stroke-width: 2;
+  fill: none;
+}
+
+.btree-node {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 2;
+  transition: fill 0.25s, stroke 0.25s;
+}
+
+.btree-node--highlight {
+  fill: var(--success-soft);
+  stroke: var(--success);
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.3));
+}
+
+.btree-node--deleted {
+  fill: var(--highlight-soft, #fee2e2);
+  stroke: var(--highlight);
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 6px rgba(244, 63, 94, 0.3));
+}
+
+.btree-divider {
+  stroke: var(--accent);
+  stroke-width: 1;
+  opacity: 0.3;
+}
+
+.btree-key {
+  font-size: 0.82rem;
+  font-weight: 600;
+  fill: var(--text);
+  font-family: var(--font-mono);
+  dominant-baseline: middle;
+  text-anchor: middle;
+}
+
+.btree-key--highlight {
+  fill: var(--success);
+  font-weight: 700;
+}
+
+.btree-key--deleted {
+  fill: var(--highlight);
+  font-weight: 700;
+  text-decoration: line-through;
+}

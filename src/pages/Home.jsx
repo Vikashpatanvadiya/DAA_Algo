@@ -32,6 +32,22 @@ const DATA_STRUCTURES = [
     spaceComplexity: 'O(n)',
   },
   {
+    slug: 'b-tree',
+    href: '/algorithm/b-tree',
+    name: 'B-Tree',
+    category: 'data-structures',
+    timeComplexity: { average: 'O(log n)' },
+    spaceComplexity: 'O(n)',
+  },
+  {
+    slug: '2-3-tree',
+    href: '/algorithm/2-3-tree',
+    name: '2–3 Tree',
+    category: 'data-structures',
+    timeComplexity: { average: 'O(log n)' },
+    spaceComplexity: 'O(n)',
+  },
+  {
     slug: null,
     href: '/linked-list',
     name: 'Linked List',

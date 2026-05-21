@@ -1,5 +1,325 @@
 export const algorithms = [
   {
+    slug: 'kruskals-algorithm',
+    name: "Kruskal's Algorithm",
+    category: 'graph',
+    description: 'Sorts all edges by weight and adds the smallest edge that does not form a cycle, using union-find to detect cycles. Produces a Minimum Spanning Tree.',
+    timeComplexity: { best: 'O(E log E)', average: 'O(E log E)', worst: 'O(E log E)' },
+    spaceComplexity: 'O(V + E)',
+    stable: null,
+    inPlace: false,
+    cCode: `#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct { int u, v, w; } Edge;
+
+int cmp(const void *a, const void *b) {
+  return ((Edge*)a)->w - ((Edge*)b)->w;
+}
+
+int find(int parent[], int i) {
+  if (parent[i] != i)
+    parent[i] = find(parent, parent[i]);
+  return parent[i];
+}
+
+void unionSet(int parent[], int rank[], int x, int y) {
+  int rx = find(parent, x), ry = find(parent, y);
+  if (rank[rx] < rank[ry]) parent[rx] = ry;
+  else if (rank[rx] > rank[ry]) parent[ry] = rx;
+  else { parent[ry] = rx; rank[rx]++; }
+}
+
+void kruskalMST(Edge edges[], int V, int E) {
+  qsort(edges, E, sizeof(Edge), cmp);
+  int parent[V], rank[V];
+  for (int i = 0; i < V; i++) parent[i] = i, rank[i] = 0;
+
+  printf("Edge \\tWeight\\n");
+  for (int i = 0, e = 0; i < E && e < V - 1; i++) {
+    int ru = find(parent, edges[i].u);
+    int rv = find(parent, edges[i].v);
+    if (ru != rv) {
+      printf("%d-%d \\t%d\\n", edges[i].u, edges[i].v, edges[i].w);
+      unionSet(parent, rank, ru, rv);
+      e++;
+    }
+  }
+}`,
+    testCases: [
+      {
+        input: 'A-B-4, A-H-8, B-C-8, B-H-11, C-D-7, C-F-4, C-I-2, D-E-9, D-F-14, E-F-10, F-G-2, G-H-1, G-I-6, H-I-7',
+        expectedOutput: 'MST weight = 37',
+        description: 'Classic weighted graph with nine vertices',
+      },
+      {
+        input: 'A-B-2, A-C-3, B-C-1, B-D-4, C-D-5',
+        expectedOutput: 'MST weight = 7',
+        description: 'Small connected graph',
+      },
+    ],
+    order: 9,
+  },
+  {
+    slug: 'dijkstras-algorithm',
+    name: "Dijkstra's Algorithm",
+    category: 'graph',
+    description: 'Finds the shortest paths from a source vertex to all other vertices by greedily selecting the closest unvisited vertex and relaxing its neighbors.',
+    timeComplexity: { best: 'O(V²)', average: 'O(V²)', worst: 'O(V²)' },
+    spaceComplexity: 'O(V)',
+    stable: null,
+    inPlace: false,
+    cCode: `#include <stdio.h>
+#include <limits.h>
+#define V 9
+
+int minDist(int dist[], int visited[]) {
+  int min = INT_MAX, idx;
+  for (int v = 0; v < V; v++)
+    if (!visited[v] && dist[v] <= min)
+      min = dist[idx = v];
+  return idx;
+}
+
+void dijkstra(int graph[V][V], int src) {
+  int dist[V], visited[V] = {0};
+  for (int i = 0; i < V; i++) dist[i] = INT_MAX;
+  dist[src] = 0;
+
+  for (int c = 0; c < V - 1; c++) {
+    int u = minDist(dist, visited);
+    visited[u] = 1;
+    for (int v = 0; v < V; v++)
+      if (!visited[v] && graph[u][v] && dist[u] != INT_MAX
+          && dist[u] + graph[u][v] < dist[v])
+        dist[v] = dist[u] + graph[u][v];
+  }
+
+  printf("Vertex \\tDistance\\n");
+  for (int i = 0; i < V; i++)
+    printf("%d \\t%d\\n", i, dist[i]);
+}`,
+    testCases: [
+      {
+        input: 'A-B-4, A-H-8, B-C-8, B-H-11, C-D-7, C-F-4, C-I-2, D-E-9, D-F-14, E-F-10, F-G-2, G-H-1, G-I-6, H-I-7',
+        startVertex: 'A',
+        expectedOutput: 'Shortest distances from A',
+        description: 'Nine-vertex graph starting from A',
+      },
+      {
+        input: 'A-B-2, A-C-3, B-C-1, B-D-4, C-D-5',
+        startVertex: 'A',
+        expectedOutput: 'A=0, B=2, C=3, D=6',
+        description: 'Small graph starting from A',
+      },
+    ],
+    order: 10,
+  },
+  {
+    slug: 'prims-algorithm',
+    name: "Prim's Algorithm",
+    category: 'graph',
+    description: 'Builds a Minimum Spanning Tree by starting from one vertex and repeatedly choosing the lightest edge that connects a new vertex to the growing tree.',
+    timeComplexity: { best: 'O(V²)', average: 'O(V²)', worst: 'O(V²)' },
+    spaceComplexity: 'O(V)',
+    stable: null,
+    inPlace: false,
+    cCode: `#include <stdio.h>
+#include <limits.h>
+
+#define V 5
+
+void primMST(int graph[V][V]) {
+  int parent[V];
+  int key[V];
+  int inMST[V];
+
+  for (int i = 0; i < V; i++) {
+    key[i] = INT_MAX;
+    inMST[i] = 0;
+  }
+
+  key[0] = 0;
+  parent[0] = -1;
+
+  for (int count = 0; count < V - 1; count++) {
+    int min = INT_MAX;
+    int u = -1;
+
+    for (int v = 0; v < V; v++) {
+      if (!inMST[v] && key[v] < min) {
+        min = key[v];
+        u = v;
+      }
+    }
+
+    inMST[u] = 1;
+
+    for (int v = 0; v < V; v++) {
+      if (graph[u][v] && !inMST[v] && graph[u][v] < key[v]) {
+        parent[v] = u;
+        key[v] = graph[u][v];
+      }
+    }
+  }
+
+  printf("Edge \\tWeight\\n");
+  for (int i = 1; i < V; i++) {
+    printf("%d - %d \\t%d\\n", parent[i], i, graph[i][parent[i]]);
+  }
+}`,
+    testCases: [
+      {
+        input: 'A-B-4, A-H-8, B-C-8, B-H-11, C-D-7, C-F-4, C-I-2, D-E-9, D-F-14, E-F-10, F-G-2, G-H-1, G-I-6, H-I-7',
+        startVertex: 'A',
+        expectedOutput: 'MST weight = 37',
+        description: 'Classic weighted graph with nine vertices',
+      },
+      {
+        input: 'A-B-2, A-C-3, B-C-1, B-D-4, C-D-5',
+        startVertex: 'A',
+        expectedOutput: 'MST weight = 7',
+        description: 'Small connected graph',
+      },
+      {
+        input: 'P-Q-5, P-R-9, Q-R-3, Q-S-8, R-S-2',
+        startVertex: 'P',
+        expectedOutput: 'MST weight = 10',
+        description: 'Four-vertex graph with different labels',
+      },
+    ],
+    order: 8,
+  },
+  {
+    slug: 'b-tree',
+    name: 'B-Tree',
+    category: 'data-structures',
+    description: 'A self-balancing tree data structure maintaining sorted data with logarithmic time operations. Each node can hold multiple keys (order 3 by default), ideal for disk-based storage. Unlike 2-3 Tree, allows more than 2 keys per node before splitting.',
+    timeComplexity: { best: 'O(log n)', average: 'O(log n)', worst: 'O(log n)' },
+    spaceComplexity: 'O(n)',
+    stable: null,
+    inPlace: false,
+    cCode: `#include <stdio.h>
+#include <stdlib.h>
+
+#define ORDER 3
+
+typedef struct BTreeNode {
+  int keys[ORDER - 1];
+  struct BTreeNode *children[ORDER];
+  int numKeys;
+  int isLeaf;
+} BTreeNode;
+
+BTreeNode *createNode(int isLeaf) {
+  BTreeNode *node = malloc(sizeof(BTreeNode));
+  node->isLeaf = isLeaf;
+  node->numKeys = 0;
+  return node;
+}
+
+void splitChild(BTreeNode *parent, int i) {
+  BTreeNode *child = parent->children[i];
+  BTreeNode *newNode = createNode(child->isLeaf);
+  int mid = (ORDER - 1) / 2;
+
+  newNode->numKeys = ORDER / 2 - 1;
+  for (int j = 0; j < ORDER / 2 - 1; j++)
+    newNode->keys[j] = child->keys[j + mid + 1];
+
+  if (!child->isLeaf) {
+    for (int j = 0; j < ORDER / 2; j++)
+      newNode->children[j] = child->children[j + mid + 1];
+  }
+
+  child->numKeys = mid;
+
+  for (int j = parent->numKeys; j >= i + 1; j--)
+    parent->children[j + 1] = parent->children[j];
+  parent->children[i + 1] = newNode;
+
+  for (int j = parent->numKeys - 1; j >= i; j--)
+    parent->keys[j + 1] = parent->keys[j];
+  parent->keys[i] = child->keys[mid];
+  parent->numKeys++;
+}`,
+    testCases: [
+      {
+        input: 'ins:10, ins:20, ins:5, ins:6, ins:12, ins:30, ins:7, ins:17, ins:25',
+        expectedOutput: 'B-tree with order 3',
+        description: 'Insert 9 keys with splits',
+      },
+      {
+        input: 'ins:10, ins:20, ins:5, ins:6, ins:12, ins:30, ins:7, del:6',
+        expectedOutput: 'B-tree after deletion',
+        description: 'Insert then delete with borrow',
+      },
+    ],
+    order: 11,
+  },
+  {
+    slug: '2-3-tree',
+    name: '2–3 Tree',
+    category: 'data-structures',
+    description: 'A balanced search tree where each node contains 1 or 2 keys only (2-node or 3-node). All leaves remain at the same depth. A special case of B-Tree (t=2) with stricter constraints—never allows 3 keys without splitting.',
+    timeComplexity: { best: 'O(log n)', average: 'O(log n)', worst: 'O(log n)' },
+    spaceComplexity: 'O(n)',
+    stable: null,
+    inPlace: false,
+    cCode: `#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Node {
+  int keys[2];
+  struct Node *children[3];
+  int numKeys;
+  int isLeaf;
+} Node;
+
+Node *createNode(int isLeaf) {
+  Node *node = malloc(sizeof(Node));
+  node->isLeaf = isLeaf;
+  node->numKeys = 0;
+  return node;
+}
+
+void insert(Node **root, int key) {
+  if ((*root)->numKeys == 2) {
+    Node *newRoot = createNode(0);
+    newRoot->children[0] = *root;
+    split(newRoot, 0);
+    *root = newRoot;
+  }
+  insertNonFull(*root, key);
+}
+
+void split(Node *parent, int i) {
+  Node *child = parent->children[i];
+  Node *newNode = createNode(child->isLeaf);
+  
+  newNode->keys[0] = child->keys[1];
+  child->keys[1] = 0;
+  child->numKeys = 1;
+  
+  parent->keys[i] = child->keys[0];
+  parent->children[i + 1] = newNode;
+  parent->numKeys++;
+}`,
+    testCases: [
+      {
+        input: 'ins:10, ins:20, ins:5, ins:6, ins:12, ins:30, ins:7, ins:17',
+        expectedOutput: 'Balanced 2-3 Tree',
+        description: 'Insert 8 keys with splits',
+      },
+      {
+        input: 'ins:10, ins:20, ins:5, ins:6, ins:12, ins:30, ins:7, ins:17, del:6',
+        expectedOutput: '2-3 Tree after deletion',
+        description: 'Insert then delete with merge',
+      },
+    ],
+    order: 11,
+  },
+  {
     slug: 'linear-search',
     name: 'Linear Search',
     category: 'searching',
